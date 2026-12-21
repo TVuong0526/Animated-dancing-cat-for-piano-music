@@ -1,67 +1,69 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dancing Cat v7</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f7eef9;color:#42304c;font:16px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:12px}h1{font-size:clamp(24px,4vw,32px);margin:8px 0}.card{background:white;border-radius:16px;padding:12px;box-shadow:0 4px 18px #50305018}canvas{width:100%;height:auto;display:block;border-radius:12px;background:#fcf7ff}.controls,.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}button,select{background:#704095;color:white;border:0;border-radius:12px;padding:12px 14px;font:600 15px system-ui}button{cursor:pointer}button.secondary,select{background:#e7d8ed;color:#482d57}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e89455}label{font-weight:600}input[type=range]{width:155px;accent-color:#8d4ba5}input[type=file]{max-width:100%}audio{width:100%}.meters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}progress{width:170px;height:15px;accent-color:#9650b0}.small{font-size:13px;color:#65566b}#status{min-height:25px;font-weight:600}@media(max-width:480px){main{padding:7px}.card{padding:8px}button,select{padding:10px}}
-</style></head><body><main><h1>🐈 Dancing Cat v7</h1><div class="card"><canvas id="stage" width="900" height="480" aria-label="Animated orange tabby dancing on a stage"></canvas><div class="controls"><button id="demo">▶ Demo</button><button id="listen">🎤 Start Listening</button><button id="recal" class="secondary">Calibrate again</button><button id="stop" class="secondary">■ Stop</button><label for="style">Dance</label><select id="style"><option value="cha">Cha-cha</option><option value="free">Freestyle</option><option value="gentle">Gentle</option></select></div><div class="row"><label for="sensitivity">Mic sensitivity</label><input id="sensitivity" type="range" min="1" max="10" value="5"><output id="sensvalue">5</output><span class="small">Higher = responds to quieter playing</span></div><div class="row"><label for="song">MP3/WAV</label><input id="song" type="file" accept="audio/*,.mp3,.wav"></div><audio id="player" controls preload="metadata"></audio><div class="meters"><label for="meter">Sound level</label><progress id="meter" max="1" value="0"></progress><span id="levelText" class="small">0%</span><span id="thresholdText" class="small">Threshold: calibrating</span></div><p id="status" role="status" aria-live="polite">Ready. Tap Start Listening to calibrate for 3 seconds.</p><p class="small">Keep the room quiet during calibration. Mic sound is processed on this device, not recorded or uploaded. MP3/WAV playback works independently of microphone calibration.</p></div></main><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dancing Cat v7.1</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f7eff9;color:#46324f;font:16px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:12px}.card{background:white;border-radius:17px;padding:12px;box-shadow:0 3px 18px #54325b18}h1{font-size:clamp(24px,4vw,32px);margin:8px 0}canvas{display:block;width:100%;height:auto;border-radius:12px;background:#fcf7ff}.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}button,select{border:0;border-radius:11px;padding:12px 14px;background:#704095;color:white;font:600 15px system-ui;cursor:pointer}.secondary,select{background:#eadcf0;color:#482d57}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e89455}label{font-weight:600}input[type=range]{width:150px;accent-color:#9650b0}input[type=file]{max-width:100%}audio{width:100%}progress{width:160px;height:15px;accent-color:#9650b0}.small{font-size:13px;color:#65566b}#status{font-weight:600;min-height:24px}@media(max-width:480px){main{padding:7px}.card{padding:8px}button,select{padding:10px}}
+</style></head><body><main><h1>🐈 Dancing Cat v7.1</h1><div class="card"><canvas id="stage" width="900" height="480" aria-label="Animated orange tabby cat that sits when music stops"></canvas><div class="row"><button id="demo">▶ Demo</button><button id="listen">🎤 Start Listening</button><button id="recal" class="secondary">Calibrate again</button><button id="stop" class="secondary">■ Stop</button><label for="style">Dance</label><select id="style"><option value="cha">Cha-cha</option><option value="free">Freestyle</option><option value="gentle">Gentle</option></select></div><div class="row"><label for="sensitivity">Mic sensitivity</label><input id="sensitivity" type="range" min="1" max="10" value="5"><output id="sensvalue">5</output><span class="small">Higher = responds to quieter playing</span></div><div class="row"><label for="song">MP3/WAV</label><input id="song" type="file" accept="audio/*,.mp3,.wav"></div><audio id="player" controls preload="metadata"></audio><div class="row"><label for="meter">Sound</label><progress id="meter" max="1" value="0"></progress><span id="levelText" class="small">0%</span><span id="thresholdText" class="small">Trigger: pending</span></div><p id="status" role="status" aria-live="polite">Ready. Tap Start Listening to calibrate for 3 seconds.</p><p class="small">Keep quiet during calibration. Microphone audio is analyzed locally, not saved or uploaded.</p></div></main><script>
 (()=>{'use strict';
-const el=id=>document.getElementById(id),canvas=el('stage'),g=canvas.getContext('2d'),player=el('player');
+const $=id=>document.getElementById(id),canvas=$('stage'),g=canvas.getContext('2d'),player=$('player');
 let audioCtx=null,micStream=null,micSource=null,micAnalyzer=null,fileAnalyzer=null,fileSource=null,fileURL=null;
-let mode='idle',raw=0,smooth=0,noise=.015,threshold=.06,calStart=0,calSamples=[],danceActive=false,onTime=0,offTime=0;
-let x=450,direction=1,phase=0,last=performance.now();
-const status=s=>el('status').textContent=s;
+let mode='idle',raw=0,level=0,noise=.015,threshold=.06,calStart=0,calSamples=[],dance=false,onTime=0,offTime=0;
+let x=450,dir=1,phase=0,sit=1,last=performance.now();
+const say=s=>$('status').textContent=s;
 function closeMic(){if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}if(micSource){micSource.disconnect();micSource=null;}micAnalyzer=null;}
 async function context(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();return audioCtx;}
-function analyzer(){const a=audioCtx.createAnalyser();a.fftSize=1024;a.smoothingTimeConstant=.5;return a;}
-function calibrate(){if(mode!=='mic')return;mode='cal';calStart=performance.now();calSamples=[];danceActive=false;onTime=offTime=0;status('Calibrating for 3 seconds. Please keep quiet...');}
-function stop(){closeMic();player.pause();mode='idle';danceActive=false;onTime=offTime=0;status('Stopped. Cat is resting.');}
-el('demo').addEventListener('click',()=>{closeMic();player.pause();mode='demo';danceActive=true;status('Demo mode: pretend music.');});
-el('stop').addEventListener('click',stop);
-el('recal').addEventListener('click',()=>{if(mode==='mic'||mode==='cal'){mode='mic';calibrate();}else status('Tap Start Listening first, then Calibrate again.');});
-el('sensitivity').addEventListener('input',()=>{el('sensvalue').textContent=el('sensitivity').value;});
-el('listen').addEventListener('click',async()=>{if(mode==='mic'||mode==='cal'){stop();return;}closeMic();player.pause();if(!navigator.mediaDevices?.getUserMedia){status('Microphone requires HTTPS and browser permission.');return;}try{await context();micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false},video:false});micAnalyzer=analyzer();micSource=audioCtx.createMediaStreamSource(micStream);micSource.connect(micAnalyzer);mode='mic';calibrate();}catch(e){closeMic();mode='idle';status('Microphone unavailable: '+e.message);}});
-el('song').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;closeMic();player.pause();if(fileURL)URL.revokeObjectURL(fileURL);fileURL=URL.createObjectURL(f);player.src=fileURL;mode='idle';danceActive=false;status('Selected '+f.name+'. Tap Play below.');});
-player.addEventListener('play',async()=>{closeMic();try{await context();if(!fileSource){fileAnalyzer=analyzer();fileSource=audioCtx.createMediaElementSource(player);fileSource.connect(fileAnalyzer);fileAnalyzer.connect(audioCtx.destination);}mode='file';danceActive=true;status('Playing file. Cat follows sound intensity.');}catch(e){mode='file';danceActive=true;status('Audio analysis unavailable: '+e.message);}});
-player.addEventListener('pause',()=>{if(mode==='file'){mode='idle';danceActive=false;status('Music paused.');}});
-player.addEventListener('ended',()=>{mode='idle';danceActive=false;status('Song finished.');});
-function rms(a){if(!a)return 0;const arr=new Uint8Array(a.fftSize);a.getByteTimeDomainData(arr);let total=0;for(const v of arr){const n=(v-128)/128;total+=n*n;}return Math.min(1,Math.sqrt(total/arr.length)*13);}
+function newAnalyzer(){const a=audioCtx.createAnalyser();a.fftSize=1024;a.smoothingTimeConstant=.5;return a;}
+function calibrate(){if(mode!=='mic')return;mode='cal';calStart=performance.now();calSamples=[];dance=false;onTime=offTime=0;say('Calibrating for 3 seconds. Please keep quiet...');}
+function stop(){closeMic();player.pause();mode='idle';dance=false;onTime=offTime=0;say('Stopped. The cat is sitting.');}
+$('demo').addEventListener('click',()=>{closeMic();player.pause();mode='demo';dance=true;say('Demo mode: pretend music.');});
+$('stop').addEventListener('click',stop);
+$('recal').addEventListener('click',()=>{if(mode==='mic'||mode==='cal'){mode='mic';calibrate();}else say('Tap Start Listening first.');});
+$('sensitivity').addEventListener('input',()=>{$('sensvalue').textContent=$('sensitivity').value;});
+$('listen').addEventListener('click',async()=>{if(mode==='mic'||mode==='cal'){stop();return;}closeMic();player.pause();if(!navigator.mediaDevices?.getUserMedia){say('Microphone requires HTTPS and permission.');return;}try{await context();micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false},video:false});micAnalyzer=newAnalyzer();micSource=audioCtx.createMediaStreamSource(micStream);micSource.connect(micAnalyzer);mode='mic';calibrate();}catch(e){closeMic();mode='idle';say('Microphone unavailable: '+e.message);}});
+$('song').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;closeMic();player.pause();if(fileURL)URL.revokeObjectURL(fileURL);fileURL=URL.createObjectURL(f);player.src=fileURL;mode='idle';dance=false;say('Selected '+f.name+'. Tap Play below.');});
+player.addEventListener('play',async()=>{closeMic();try{await context();if(!fileSource){fileAnalyzer=newAnalyzer();fileSource=audioCtx.createMediaElementSource(player);fileSource.connect(fileAnalyzer);fileAnalyzer.connect(audioCtx.destination);}mode='file';dance=true;say('Playing file. Cat follows sound intensity.');}catch(e){mode='file';dance=true;say('Audio analysis unavailable: '+e.message);}});
+player.addEventListener('pause',()=>{if(mode==='file'){mode='idle';dance=false;say('Music paused.');}});
+player.addEventListener('ended',()=>{mode='idle';dance=false;say('Song finished.');});
+function rms(an){if(!an)return 0;const arr=new Uint8Array(an.fftSize);an.getByteTimeDomainData(arr);let sum=0;for(const b of arr){const n=(b-128)/128;sum+=n*n;}return Math.min(1,Math.sqrt(sum/arr.length)*13);}
 function oval(col,x,y,rx,ry){g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();}
-function poly(col,points){g.fillStyle=col;g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill();}
-function stroke(col,width,points){g.strokeStyle=col;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.stroke();}
-function cat(px,py,t,energy,active){g.save();g.translate(px,py);g.scale(direction,1);const style=el('style').value,cha=style==='cha',gentle=style==='gentle';
-if(!active){ // Sitting pose: rounded body and tucked paws
- oval('#995526',0,-67,65,57);oval('#f6a13d',0,-70,59,52);oval('#fff1d9',0,-47,34,25);
- stroke('#995526',21,[[43,-65],[82,-57],[89,-33],[63,-24]]);stroke('#f6a13d',15,[[43,-65],[82,-57],[89,-33],[63,-24]]);
- oval('#fff1d9',-25,-12,23,12);oval('#fff1d9',25,-12,23,12);
-}else{
-const step=cha?Math.sin(phase*Math.PI/2)*16+Math.sin(phase*Math.PI)*7:gentle?Math.sin(phase)*5:Math.sin(phase*1.5)*22;
-const lift=gentle?2:cha?Math.abs(Math.sin(phase*Math.PI))*5:Math.abs(Math.sin(phase*1.5))*16;
-g.translate(0,-lift);const body=Math.sin(phase*(cha?Math.PI/2:1))*(gentle?5:9);
-stroke('#995526',22,[[40,-88],[80,-83],[100+Math.sin(t*4)*14,-108],[91+Math.sin(t*4)*17,-137]]);stroke('#f6a13d',15,[[40,-88],[80,-83],[100+Math.sin(t*4)*14,-108],[91+Math.sin(t*4)*17,-137]]);
-for(const side of [-1,1]){stroke('#995526',22,[[side*24,-80],[side*30+step*side,-10]]);stroke('#f6a13d',16,[[side*24,-80],[side*30+step*side,-10]]);oval('#fff1d9',side*30+step*side,-8,22,11);}
-oval('#995526',body,-100,55,69);oval('#f6a13d',body,-102,50,64);oval('#fff1d9',body,-99,29,47);
-for(const side of [-1,1]){const wave=Math.sin(phase*1.7+side)*17;stroke('#995526',23,[[body+side*40,-146],[body+side*(83+wave),-129-wave]]);stroke('#f6a13d',16,[[body+side*40,-146],[body+side*(83+wave),-129-wave]]);oval('#fff1d9',body+side*(83+wave),-129-wave,14,13);}}
-poly('#995526',[[-78,-221],[-68,-305],[-20,-266]]);poly('#995526',[[20,-266],[68,-305],[78,-221]]);
-poly('#f6a13d',[[-69,-229],[-62,-286],[-21,-256]]);poly('#f6a13d',[[21,-256],[62,-286],[69,-229]]);
+function poly(col,pts){g.fillStyle=col;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill();}
+function stroke(col,w,pts){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.stroke();}
+function drawCat(px,py,t,energy,active,seated){g.save();g.translate(px,py);g.scale(dir,1);
+const orange='#f6a13d',dark='#995526',cream='#fff1d9',style=$('style').value;
+const step=active?(style==='cha'?Math.sin(phase*Math.PI/2)*16+Math.sin(phase*Math.PI)*7:style==='gentle'?Math.sin(phase)*5:Math.sin(phase*1.5)*22):0;
+const bounce=active?(style==='gentle'?2:style==='cha'?Math.abs(Math.sin(phase*Math.PI))*5:Math.abs(Math.sin(phase*1.5))*16):0;
+g.translate(0,-bounce*(1-seated));
+// All parts interpolate to a shared seated pose, including the head and bow tie.
+const bodyY=seated*38,bodyX=active?Math.sin(phase)*8*(1-seated):0;
+// Tail curls around the seated body.
+const tailStand=[[43,-87],[85,-85],[102+Math.sin(t*4)*14,-111],[90+Math.sin(t*4)*17,-143]];
+const tailSit=[[43,-55],[82,-51],[90,-24],[58,-18]];
+const tail=tailStand.map((p,i)=>[p[0]*(1-seated)+tailSit[i][0]*seated,p[1]*(1-seated)+tailSit[i][1]*seated]);
+stroke(dark,23,tail);stroke(orange,16,tail);
+for(const side of [-1,1]){const hip=[side*24,-80+bodyY*.4],foot=[side*(30+step*(1-seated)),-10];const tucked=[side*27,-14];const end=[foot[0]*(1-seated)+tucked[0]*seated,foot[1]*(1-seated)+tucked[1]*seated];stroke(dark,22,[hip,end]);stroke(orange,16,[hip,end]);oval(cream,end[0],end[1]+2,22,11);}
+oval(dark,bodyX,-100+bodyY,55+seated*8,69-seated*12);oval(orange,bodyX,-102+bodyY,50+seated*8,64-seated*12);oval(cream,bodyX,-99+bodyY,29+seated*5,47-seated*19);
+for(const side of [-1,1]){const wave=active?Math.sin(phase*1.7+side)*17*(1-seated):0;const shoulder=[bodyX+side*40,-146+bodyY];const handStand=[bodyX+side*(83+wave),-129-wave];const handSit=[side*37,-20];const hand=[handStand[0]*(1-seated)+handSit[0]*seated,handStand[1]*(1-seated)+handSit[1]*seated];stroke(dark,23,[shoulder,hand]);stroke(orange,16,[shoulder,hand]);oval(cream,hand[0],hand[1],14,13);}
+// Head is in its own coordinate group: moving down 73 px when seated.
+// This keeps the neck attached to the lowered torso rather than floating.
+g.save();g.translate(0,seated*73);
+poly(dark,[[-78,-221],[-68,-305],[-20,-266]]);poly(dark,[[20,-266],[68,-305],[78,-221]]);
+poly(orange,[[-69,-229],[-62,-286],[-21,-256]]);poly(orange,[[21,-256],[62,-286],[69,-229]]);
 poly('#f8a2ac',[[-58,-246],[-58,-275],[-38,-251]]);poly('#f8a2ac',[[38,-251],[58,-275],[58,-246]]);
-oval('#995526',0,-220,86,78);oval('#f6a13d',0,-222,80,73);oval('#fff1d9',0,-191,57,30);
-for(let i=-1;i<=1;i++)stroke('#995526',5,[[i*25,-290],[i*25-3,-273]]);
+oval(dark,0,-220,86,78);oval(orange,0,-222,80,73);oval(cream,0,-191,57,30);
+for(let i=-1;i<=1;i++)stroke(dark,5,[[i*25,-290],[i*25-3,-273]]);
 for(const side of [-1,1]){oval('white',side*32,-239,15,20);oval('#413344',side*32+3,-237,9,11);oval('white',side*32+6,-242,3,4);for(const d of [-8,8])stroke('#68505c',2,[[side*28,-192],[side*76,-191+d]]);}
-poly('#ef96a4',[[-9,-207],[9,-207],[0,-197]]);stroke('#995526',2,[[0,-197],[0,-188]]);stroke('#995526',2,[[-15,-188],[-8,-182],[0,-187],[8,-182],[15,-188]]);
-poly('#c92e54',[[0,-161],[-32,-178],[-31,-147]]);poly('#c92e54',[[0,-161],[32,-178],[31,-147]]);oval('#fa5a72',0,-161,9,9);g.restore();}
+poly('#ef96a4',[[-9,-207],[9,-207],[0,-197]]);stroke(dark,2,[[0,-197],[0,-188]]);stroke(dark,2,[[-15,-188],[-8,-182],[0,-187],[8,-182],[15,-188]]);
+poly('#c92e54',[[0,-161],[-32,-178],[-31,-147]]);poly('#c92e54',[[0,-161],[32,-178],[31,-147]]);oval('#fa5a72',0,-161,9,9);
+g.restore();g.restore();}
 function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;
 raw=(mode==='mic'||mode==='cal')?rms(micAnalyzer):mode==='file'?rms(fileAnalyzer):mode==='demo'?.48+.23*Math.sin(phase*.75)**2:0;
-smooth=smooth*.68+raw*.32;
-if(mode==='cal'){calSamples.push(raw);if(now-calStart>=3000){calSamples.sort((a,b)=>a-b);noise=calSamples[Math.floor(calSamples.length*.85)]||.01;mode='mic';status('Calibrated. Play your piano! Recalibrate if the room changes.');}}
-const sensitivity=Number(el('sensitivity').value);
-// Noise floor plus adjustable margin. Lower sensitivity -> larger margin.
-threshold=Math.max(.035,noise+(11-sensitivity)*.018);
-if(mode==='mic'){
- const startLevel=threshold;
- const stopLevel=Math.max(.025,threshold*.72);
- if(!danceActive){onTime=raw>startLevel?onTime+dt:Math.max(0,onTime-dt*2);if(onTime>.22){danceActive=true;offTime=0;}}
- else{offTime=raw<stopLevel?offTime+dt:0;if(offTime>1.1){danceActive=false;onTime=0;}}
-}else if(mode==='cal'||mode==='idle'){danceActive=false;onTime=offTime=0;}
-else if(mode==='demo'||mode==='file')danceActive=true;
-if(danceActive){phase+=dt*(2.1+smooth*3.4);x+=direction*(30+smooth*110)*dt;if(x>785){x=785;direction=-1;}if(x<115){x=115;direction=1;}}
-g.clearRect(0,0,900,480);g.fillStyle='#fcf7ff';g.fillRect(0,0,900,480);g.fillStyle='#f0e0f4';g.fillRect(0,395,900,85);g.strokeStyle='#c8a9d5';g.lineWidth=3;g.beginPath();g.moveTo(0,395);g.lineTo(900,395);g.stroke();for(let i=0;i<5;i++){const nx=75+i*183,ny=90+Math.sin(now/700+i)*13;oval('#cba2dd',nx,ny,8,6);stroke('#cba2dd',3,[[nx+7,ny],[nx+7,ny-30]]);}oval('#d8c0df',x,396,76,9);cat(x,399,now/1000,smooth,danceActive);el('meter').value=smooth;el('levelText').textContent=Math.round(smooth*100)+'%';el('thresholdText').textContent='Trigger: '+Math.round(threshold*100)+'%';requestAnimationFrame(frame);}requestAnimationFrame(frame);
+level=level*.68+raw*.32;
+if(mode==='cal'){calSamples.push(raw);if(now-calStart>=3000){calSamples.sort((a,b)=>a-b);noise=calSamples[Math.floor(calSamples.length*.85)]||.01;mode='mic';say('Calibrated. Play your piano! Recalibrate if the room changes.');}}
+const sensitivity=Number($('sensitivity').value);threshold=Math.max(.035,noise+(11-sensitivity)*.018);
+if(mode==='mic'){const stopLevel=Math.max(.025,threshold*.72);if(!dance){onTime=raw>threshold?onTime+dt:Math.max(0,onTime-dt*2);if(onTime>.22){dance=true;offTime=0;}}else{offTime=raw<stopLevel?offTime+dt:0;if(offTime>1.1){dance=false;onTime=0;}}}
+else if(mode==='idle'||mode==='cal'){dance=false;onTime=offTime=0;}else if(mode==='demo')dance=true;else if(mode==='file')dance=player.paused?false:level>.035;
+// Ease sitting/standing over ~0.5 seconds rather than snapping abruptly.
+const target=dance?0:1;sit+=(target-sit)*Math.min(1,dt*5);
+if(dance){phase+=dt*(2.1+level*3.4);x+=dir*(30+level*110)*dt;if(x>785){x=785;dir=-1;}if(x<115){x=115;dir=1;}}
+g.fillStyle='#fcf7ff';g.fillRect(0,0,900,480);g.fillStyle='#f0e0f4';g.fillRect(0,395,900,85);g.strokeStyle='#c8a9d5';g.lineWidth=3;g.beginPath();g.moveTo(0,395);g.lineTo(900,395);g.stroke();for(let i=0;i<5;i++){const nx=75+i*183,ny=90+Math.sin(now/700+i)*13;oval('#cba2dd',nx,ny,8,6);stroke('#cba2dd',3,[[nx+7,ny],[nx+7,ny-30]]);}oval('#d8c0df',x,396,76,9);drawCat(x,399,now/1000,level,dance,sit);
+$('meter').value=level;$('levelText').textContent=Math.round(level*100)+'%';$('thresholdText').textContent='Trigger: '+Math.round(threshold*100)+'%';requestAnimationFrame(frame);}requestAnimationFrame(frame);
 window.addEventListener('pagehide',()=>{closeMic();if(fileURL)URL.revokeObjectURL(fileURL);if(audioCtx)audioCtx.close();});
 })();
 </script></body></html>
